@@ -14,8 +14,8 @@ import {
 import ImageViewing from 'react-native-image-viewing';
 import { useImageProcessing } from '../src/hooks/useImageProcessing';
 import { useSemanticSearch } from '../src/hooks/useSemanticSearch';
-import { useTheme } from '../src/theme';
 import { database } from '../src/services/database';
+import { useTheme } from '../src/theme';
 
 export default function SearchScreen() {
   const [query, setQuery] = useState('');
@@ -408,18 +408,7 @@ export default function SearchScreen() {
                     </View>
                 )}
 
-                {/* Semantic Search Note */}
-                <View style={styles.embeddingSection}>
-                    <Text style={styles.statusText}>
-                        Semantic search (embeddings) — coming soon
-                    </Text>
-                    <TouchableOpacity 
-                        style={[styles.configButton, { marginTop: 8 }]}
-                        onPress={handleDebugDatabase}
-                    >
-                        <Text style={styles.configButtonText}>Debug Database</Text>
-                    </TouchableOpacity>
-                </View>
+                {/* Semantic Search Note removed */}
             </View>
 
 

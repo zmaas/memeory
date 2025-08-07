@@ -261,6 +261,15 @@ class DatabaseService {
     await db.runAsync(`DELETE FROM images WHERE id = ?`, [id]);
   }
 
+  /**
+   * Delete all images that belong to an album/folder by its title.
+   * This is used when a folder is removed by the user.
+   */
+  async deleteImagesByAlbum(albumTitle: string): Promise<void> {
+    const db = await this.init();
+    await db.runAsync(`DELETE FROM images WHERE album_title = ?`, [albumTitle]);
+  }
+
   async getProcessingStats(): Promise<{ total: number; processed: number }> {
     try {
       console.log('Getting processing stats...');

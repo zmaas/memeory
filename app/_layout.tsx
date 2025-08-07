@@ -2,17 +2,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
-import { Platform } from 'react-native';
 import { ThemeProvider, useTheme } from '../src/theme';
 
 // Wrap Tabs to consume theme for consistent Material styling and status bar control
 function ThemedTabs() {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const statusBarStyle = scheme === 'dark' ? 'light' : 'dark';
 
   return (
     <>
-      {/* StatusBar: ensure Android status icons have contrast with edge-to-edge */}
-      <StatusBar style="dark" backgroundColor={Platform.OS === 'android' ? '#FFFFFF' : undefined} translucent />
+      {/* StatusBar: ensure icons have contrast with edge-to-edge; translucent lets content draw under it */}
+      <StatusBar style={statusBarStyle as any} translucent />
       <Tabs
         screenOptions={{
           tabBarActiveTintColor: colors.primary,

@@ -14,7 +14,15 @@ interface FolderInfo {
   lastScanned: number;
 }
 
-export const useMediaAccess = (onImagesUpdated?: () => void) => {
+type ProgressCallbacks = {
+  setTotalCount?: (count: number | ((prev: number) => number)) => void;
+  incrementProcessed?: (delta?: number) => void;
+};
+
+export const useMediaAccess = (
+  onImagesUpdated?: () => void,
+  progress?: ProgressCallbacks
+) => {
   const [folders, setFolders] = useState<FolderInfo[]>([]);
   const [allImages, setAllImages] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -50,6 +58,7 @@ export const useMediaAccess = (onImagesUpdated?: () => void) => {
   };
 
   const loadSavedFolders = useCallback(async () => {
+    setIsLoading(true);
     try {
       const saved = await AsyncStorage.getItem('selectedFolders');
       if (saved) {
@@ -63,6 +72,8 @@ export const useMediaAccess = (onImagesUpdated?: () => void) => {
       }
     } catch (error) {
       console.error('Error loading folders:', error);
+    } finally {
+      setIsLoading(false);
     }
   }, []);
 
@@ -155,6 +166,11 @@ export const useMediaAccess = (onImagesUpdated?: () => void) => {
           }));
 
           // Store images in database
+          // Update total count up-front so denominator reflects discovery
+          if (images.length > 0) {
+            progress?.setTotalCount?.((prev: number) => (typeof prev === 'number' ? prev : 0) + images.length);
+          }
+
           console.log(`Storing ${images.length} images in database...`);
           for (const image of images) {
             try {
@@ -167,6 +183,9 @@ export const useMediaAccess = (onImagesUpdated?: () => void) => {
                 filename: image.filename,
                 album_title: image.folderName,
               });
+
+              // Increment processed count as we successfully add/havehed each image
+              progress?.incrementProcessed?.(1);
             } catch (dbError) {
               console.error('Error storing image in database:', dbError);
             }
@@ -246,6 +265,11 @@ export const useMediaAccess = (onImagesUpdated?: () => void) => {
         };
       });
 
+      // Update total count up-front so denominator reflects discovery
+      if (images.length > 0) {
+        progress?.setTotalCount?.((prev: number) => (typeof prev === 'number' ? prev : 0) + images.length);
+      }
+
       // Store images in database
       for (const image of images) {
         try {
@@ -257,6 +281,9 @@ export const useMediaAccess = (onImagesUpdated?: () => void) => {
             filename: image.filename,
             album_title: image.folderName,
           });
+
+          // Increment processed for each successfully added image
+          progress?.incrementProcessed?.(1);
         } catch (dbError) {
           console.error('Error storing image in database:', dbError);
         }
@@ -417,12 +444,28 @@ export const useMediaAccess = (onImagesUpdated?: () => void) => {
   };
 
   const removeFolder = async (folderId: string) => {
+    // Find folder to get its name (album_title in DB)
+    const folder = folders.find(f => f.id === folderId);
+
+    // Update saved folders list
     const newFolders = folders.filter(f => f.id !== folderId);
     setFolders(newFolders);
     saveFolders(newFolders);
 
-    // remove images from that folder
+    // Remove images from in-memory state immediately
     setAllImages(prev => prev.filter(img => img.folderId !== folderId));
+
+    // Also remove from database if we can map to album title
+    try {
+      if (folder?.name) {
+        await database.deleteImagesByAlbum(folder.name);
+      }
+    } catch (err) {
+      console.error('Failed to delete images for removed folder from database:', err);
+    }
+
+    // Notify parent that images/DB changed
+    onImagesUpdated?.();
   };
 
   const rescanFolder = async (folderId: string) => {

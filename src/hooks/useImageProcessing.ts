@@ -19,6 +19,14 @@ export const useImageProcessing = () => {
         init();
     }, []);
 
+    // Allow external hooks to push progress during scans
+    const setTotalCountExternal = (count: number | ((prev: number) => number)) => {
+        setTotalCount(typeof count === 'function' ? (count as (p: number) => number)(totalCount) : count);
+    };
+    const incrementProcessedExternal = (delta: number = 1) => {
+        setProcessedCount(prev => prev + delta);
+    };
+
     const updateStats = async () => {
         try {
             // Add a small delay to ensure database operations are complete
@@ -137,6 +145,9 @@ export const useImageProcessing = () => {
         configureOCR,
         updateStats,
         resetProcessing,
+        // new external progress controls
+        setTotalCount: setTotalCountExternal,
+        incrementProcessed: incrementProcessedExternal,
         progress: totalCount > 0 ? processedCount / totalCount : 0
     };
 };

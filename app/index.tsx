@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo } from 'react';
-import { FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useImageProcessing } from '../src/hooks/useImageProcessing';
 import { useMediaAccess } from '../src/hooks/useMediaAccess';
 import { useTheme } from '../src/theme';
 
 export default function GalleryScreen() {
-  const { processedCount, totalCount, updateStats } = useImageProcessing();
-  const { folders, allImages, isLoading, addFolder, removeFolder, rescanFolder, hasPermission, requestPermissions } = useMediaAccess(updateStats);
+  const { processedCount, totalCount, updateStats, setTotalCount, incrementProcessed } = useImageProcessing();
+  const { folders, allImages, isLoading, addFolder, removeFolder, rescanFolder, hasPermission, requestPermissions } = useMediaAccess(updateStats, {
+    setTotalCount,
+    incrementProcessed,
+  });
   const { colors, spacing, radius, elevation, typography } = useTheme();
 
   useEffect(() => {
@@ -119,6 +122,16 @@ export default function GalleryScreen() {
           marginTop: spacing.sm,
           marginBottom: spacing.xs,
         },
+        progressContainer: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: spacing.xs as any,
+          marginTop: spacing.sm,
+          padding: spacing.xs,
+          backgroundColor: colors.surface,
+          borderRadius: radius.sm,
+        },
         permissionNote: {
           ...typography.caption,
           color: colors.onSurfaceVariant,
@@ -201,6 +214,15 @@ export default function GalleryScreen() {
             {isLoading ? 'Adding...' : '+ Add Folder'}
           </Text>
         </TouchableOpacity>
+
+        {isLoading && (
+          <View style={styles.progressContainer}>
+            <ActivityIndicator size="small" color={colors.primary} />
+            <Text style={styles.processingStats}>
+              {processedCount}/{totalCount} images processed
+            </Text>
+          </View>
+        )}
         
         {hasPermission === false && (
           <Text style={styles.permissionNote}>
